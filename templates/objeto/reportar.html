@@ -1,0 +1,391 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Reportar Objeto — UABC Recuerda{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-6">
+
+  <!-- ENCABEZADO -->
+  <div class="mb-8">
+    <h1 class="text-3xl font-black text-gray-900">Reportar Objeto</h1>
+    <p class="text-gray-500 mt-1">
+      Usa la <span class="text-uabc-verde font-bold">IA Engine</span> para una recuperación rápida.
+    </p>
+  </div>
+
+  <!-- INDICADOR DE PASOS -->
+  <div class="flex gap-3 mb-8" id="step-tabs">
+    <!-- Paso 1 -->
+    <button type="button" id="tab-1"
+      class="flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-sm transition-all
+             bg-uabc-verde text-white shadow-md">
+      <span class="w-6 h-6 rounded-full bg-white text-uabc-verde flex items-center justify-center text-xs font-black">1</span>
+      FOTOGRAFÍA
+    </button>
+    <!-- Paso 2 -->
+    <button type="button" id="tab-2"
+      class="flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-sm transition-all
+             bg-white text-gray-400 border border-gray-200 shadow-sm" disabled>
+      <span class="w-6 h-6 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center text-xs font-black">2</span>
+      DETALLES
+    </button>
+    <!-- Paso 3 -->
+    <button type="button" id="tab-3"
+      class="flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-sm transition-all
+             bg-white text-gray-400 border border-gray-200 shadow-sm" disabled>
+      <span class="w-6 h-6 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center text-xs font-black">3</span>
+      UBICACIÓN
+    </button>
+  </div>
+
+  <!-- FORMULARIO PRINCIPAL -->
+  <form method="post" enctype="multipart/form-data" id="reportar-form">
+    {% csrf_token %}
+
+    <!-- ==================== PASO 1: FOTOGRAFÍA ==================== -->
+    <div id="step-1" class="step-panel">
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+
+        <!-- Zona de carga -->
+        <div id="drop-zone"
+          class="border-2 border-dashed border-gray-200 rounded-2xl bg-gray-50
+                 flex flex-col items-center justify-center text-center
+                 cursor-pointer hover:border-green-400 hover:bg-green-50 transition-all
+                 min-h-72 relative">
+
+          <!-- Preview de imagen (oculto por defecto) -->
+          <img id="foto-preview" src="#" alt="Preview"
+               class="hidden w-full h-72 object-contain rounded-2xl">
+
+          <!-- Estado vacío -->
+          <div id="upload-placeholder" class="flex flex-col items-center gap-4 py-12">
+            <div class="w-16 h-16 bg-white rounded-2xl shadow flex items-center justify-center">
+              <svg class="w-8 h-8 text-uabc-verde" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+              </svg>
+            </div>
+            <div>
+              <p class="text-xl font-bold text-gray-800">Imagen del Objeto</p>
+              <p class="text-gray-500 text-sm mt-1 max-w-xs">
+                La IA utilizará la foto para encontrar
+                <span class="text-uabc-verde font-bold">Smart Matches</span> automáticamente.
+              </p>
+            </div>
+            <p class="text-xs text-gray-400">Haz clic o arrastra una imagen aquí</p>
+          </div>
+
+          <!-- Input real (invisible, activado por el drop-zone) -->
+          <input type="file" name="foto" id="id_foto" accept="image/*"
+                 class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+        </div>
+
+        <!-- Nombre del archivo seleccionado -->
+        <p id="file-name" class="text-xs text-gray-400 mt-2 text-center hidden"></p>
+
+        {% if form.foto.errors %}
+          <p class="text-red-500 text-sm mt-2">{{ form.foto.errors.0 }}</p>
+        {% endif %}
+      </div>
+
+      <!-- Botón continuar paso 1 -->
+      <div class="flex justify-end mt-6">
+        <button type="button" onclick="goToStep(2)"
+          id="btn-paso1"
+          class="px-8 py-3 rounded-full font-bold text-white text-sm transition-all
+                bg-uabc-verde hover:bg-green-800 shadow">
+          Continuar
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== PASO 2: DETALLES ==================== -->
+    <div id="step-2" class="step-panel hidden">
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+          <!-- Título de referencia -->
+          <div>
+            <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">
+              Título de Referencia
+            </label>
+            <div class="flex items-center gap-3 bg-gray-50 rounded-xl px-4 py-3 border border-gray-100">
+              <svg class="w-5 h-5 text-uabc-verde flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a2 2 0 012-2z"/>
+              </svg>
+              <input type="text" name="nombre" id="id_nombre"
+                value="{{ form.nombre.value|default:'' }}"
+                placeholder="Ej: Mochila, Llaves, Celular..."
+                class="flex-1 bg-transparent text-gray-800 placeholder-gray-400 text-sm outline-none font-medium">
+            </div>
+            {% if form.nombre.errors %}
+              <p class="text-red-500 text-xs mt-1">{{ form.nombre.errors.0 }}</p>
+            {% endif %}
+          </div>
+
+          <!-- Descripción detallada -->
+          <div class="md:row-span-2">
+            <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">
+              Descripción Detallada
+            </label>
+            <div class="flex gap-3 bg-gray-50 rounded-xl px-4 py-3 border border-gray-100 h-36">
+              <svg class="w-5 h-5 text-uabc-verde flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              <textarea name="descripcion" id="id_descripcion" rows="4"
+                placeholder="Color, marca, golpes, contenido interior. Entre más detalles, mejor funciona la IA."
+                class="flex-1 bg-transparent text-gray-800 placeholder-gray-400 text-sm outline-none resize-none">{{ form.descripcion.value|default:'' }}</textarea>
+            </div>
+            {% if form.descripcion.errors %}
+              <p class="text-red-500 text-xs mt-1">{{ form.descripcion.errors.0 }}</p>
+            {% endif %}
+          </div>
+
+          <!-- Categoría -->
+          <div>
+            <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">
+              Categoría UABC
+            </label>
+            <div class="bg-gray-50 rounded-xl px-4 py-3 border border-gray-100 relative">
+              <select name="categoria" id="id_categoria"
+                class="w-full bg-transparent text-gray-800 text-sm outline-none font-semibold appearance-none cursor-pointer">
+                <option value="">Selecciona una categoría</option>
+                {% for value, label in form.fields.categoria.choices %}
+                  {% if value %}
+                    <option value="{{ value }}"
+                      {% if form.categoria.value == value %}selected{% endif %}>
+                      {{ label }}
+                    </option>
+                  {% endif %}
+                {% endfor %}
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-4 flex items-center">
+                <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+              </div>
+            </div>
+            {% if form.categoria.errors %}
+              <p class="text-red-500 text-xs mt-1">{{ form.categoria.errors.0 }}</p>
+            {% endif %}
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Botones paso 2 -->
+      <div class="flex justify-between items-center mt-6">
+        <button type="button" onclick="goToStep(1)"
+          class="text-uabc-verde font-bold text-sm hover:underline">
+          REGRESAR
+        </button>
+        <button type="button" onclick="goToStep(3)"
+          class="px-8 py-3 rounded-full font-bold text-white text-sm bg-uabc-verde
+                 hover:bg-green-800 transition-all shadow">
+          Continuar
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== PASO 3: UBICACIÓN ==================== -->
+    <div id="step-3" class="step-panel hidden">
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+          <!-- Campus -->
+          <div>
+            <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">
+              Campus
+            </label>
+            <div class="bg-gray-50 rounded-xl px-4 py-3 border border-gray-100 relative">
+              <select class="w-full bg-transparent text-gray-800 text-sm outline-none font-semibold appearance-none cursor-pointer">
+                <option>Tijuana</option>
+                <option>Mexicali</option>
+                <option>Ensenada</option>
+                <option>Tecate</option>
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-4 flex items-center">
+                <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Fecha y hora -->
+          <div>
+            <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">
+              Fecha y Hora
+            </label>
+            <div class="flex items-center gap-3 bg-gray-50 rounded-xl px-4 py-3 border border-gray-100">
+              <svg class="w-5 h-5 text-uabc-verde flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+              </svg>
+              <input type="datetime-local" name="fecha_perdida" id="id_fecha"
+                class="flex-1 bg-transparent text-gray-800 text-sm outline-none">
+            </div>
+          </div>
+
+          <!-- Facultad / Unidad -->
+          <div>
+            <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">
+              Facultad / Unidad
+            </label>
+            <div class="flex items-center gap-3 bg-gray-50 rounded-xl px-4 py-3 border border-gray-100">
+              <svg class="w-5 h-5 text-uabc-verde flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+              </svg>
+              <select name="ubicacion_oficial" id="id_ubicacion_oficial"
+                class="flex-1 bg-transparent text-gray-800 text-sm outline-none font-medium appearance-none cursor-pointer">
+                <option value="">Ej: Facultad de Ingeniería</option>
+                {% for ubicacion in form.ubicacion_oficial.field.queryset %}
+                  <option value="{{ ubicacion.pk }}"
+                    {% if form.ubicacion_oficial.value == ubicacion.pk|stringformat:"s" %}selected{% endif %}>
+                    {{ ubicacion.nombre }}{% if ubicacion.edificio %} — {{ ubicacion.edificio }}{% endif %}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+            {% if form.ubicacion_oficial.errors %}
+              <p class="text-red-500 text-xs mt-1">{{ form.ubicacion_oficial.errors.0 }}</p>
+            {% endif %}
+          </div>
+
+          <!-- Punto exacto -->
+          <div>
+            <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">
+              Punto Exacto
+            </label>
+            <div class="flex items-center gap-3 bg-gray-50 rounded-xl px-4 py-3 border border-gray-100">
+              <input type="text" name="lugar_especifico" id="id_lugar_especifico"
+                value="{{ form.lugar_especifico.value|default:'' }}"
+                placeholder="Ej: Salón 6K, Cafetería, Pasillo B..."
+                class="flex-1 bg-transparent text-gray-800 placeholder-gray-400 text-sm outline-none">
+            </div>
+            {% if form.lugar_especifico.errors %}
+              <p class="text-red-500 text-xs mt-1">{{ form.lugar_especifico.errors.0 }}</p>
+            {% endif %}
+          </div>
+
+          <!-- Tipo de entrega -->
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">
+              ¿Dónde está el objeto ahora?
+            </label>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {% for value, label in form.fields.tipo_entrega.choices %}
+                {% if value %}
+                <label class="flex items-start gap-3 bg-gray-50 rounded-xl px-4 py-3 border border-gray-100
+                              cursor-pointer hover:border-green-300 hover:bg-green-50 transition-all
+                              has-[:checked]:border-uabc-verde has-[:checked]:bg-green-50">
+                  <input type="radio" name="tipo_entrega" value="{{ value }}"
+                    {% if form.tipo_entrega.value == value %}checked{% endif %}
+                    class="mt-0.5 accent-green-700">
+                  <span class="text-sm font-medium text-gray-700">{{ label }}</span>
+                </label>
+                {% endif %}
+              {% endfor %}
+            </div>
+            {% if form.tipo_entrega.errors %}
+              <p class="text-red-500 text-xs mt-2">{{ form.tipo_entrega.errors.0 }}</p>
+            {% endif %}
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Botones paso 3 -->
+      <div class="flex justify-between items-center mt-6">
+        <button type="button" onclick="goToStep(2)"
+          class="text-uabc-verde font-bold text-sm hover:underline">
+          REGRESAR
+        </button>
+        <button type="submit"
+          class="px-10 py-3.5 rounded-full font-black text-green-900 text-sm
+                 bg-uabc-oro hover:brightness-105 transition-all shadow-lg tracking-wide">
+          PUBLICAR REPORTE
+        </button>
+      </div>
+    </div>
+
+  </form>
+</div>
+
+<script>
+  // ── Estado del wizard ──────────────────────────────────────
+  let currentStep = 1;
+  let fotoSeleccionada = false;
+
+  function goToStep(n) {
+    // Ocultar todos los paneles
+    document.querySelectorAll('.step-panel').forEach(p => p.classList.add('hidden'));
+    document.getElementById('step-' + n).classList.remove('hidden');
+
+    // Actualizar tabs
+    [1, 2, 3].forEach(i => {
+      const tab = document.getElementById('tab-' + i);
+      if (i === n) {
+        tab.classList.remove('bg-white', 'text-gray-400', 'border', 'border-gray-200');
+        tab.classList.add('bg-uabc-verde', 'text-white', 'shadow-md');
+        // Número del tab activo
+        tab.querySelector('span').classList.remove('bg-gray-200', 'text-gray-500');
+        tab.querySelector('span').classList.add('bg-white', 'text-uabc-verde');
+      } else {
+        tab.classList.add('bg-white', 'text-gray-400', 'border', 'border-gray-200');
+        tab.classList.remove('bg-uabc-verde', 'text-white', 'shadow-md');
+        tab.querySelector('span').classList.add('bg-gray-200', 'text-gray-500');
+        tab.querySelector('span').classList.remove('bg-white', 'text-uabc-verde');
+      }
+    });
+
+    currentStep = n;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── Manejo de foto ──────────────────────────────────────────
+  const inputFoto = document.getElementById('id_foto');
+  const preview = document.getElementById('foto-preview');
+  const placeholder = document.getElementById('upload-placeholder');
+  const fileName = document.getElementById('file-name');
+  const btnPaso1 = document.getElementById('btn-paso1');
+
+  inputFoto.addEventListener('change', function () {
+    const file = this.files[0];
+    if (!file) return;
+
+    fotoSeleccionada = true;
+
+    // Mostrar preview
+    const reader = new FileReader();
+    reader.onload = e => {
+      preview.src = e.target.result;
+      preview.classList.remove('hidden');
+      placeholder.classList.add('hidden');
+    };
+    reader.readAsDataURL(file);
+
+    // Mostrar nombre
+    fileName.textContent = file.name;
+    fileName.classList.remove('hidden');
+
+    // Activar botón continuar
+    btnPaso1.disabled = false;
+    btnPaso1.classList.remove('bg-gray-300', 'cursor-not-allowed');
+    btnPaso1.classList.add('bg-uabc-verde', 'hover:bg-green-800', 'shadow');
+  });
+
+  // Prellenar fecha con ahora
+  const fechaInput = document.getElementById('id_fecha');
+  if (fechaInput) {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    fechaInput.value = now.toISOString().slice(0, 16);
+  }
+</script>
+{% endblock %}

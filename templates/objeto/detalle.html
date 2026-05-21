@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ objeto.nombre }} — UABC Recuerda{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-6">
+
+  <!-- Botón regresar -->
+  <a href="{% url 'buscar' %}"
+    class="inline-flex items-center gap-2 mb-6 text-sm font-bold text-uabc-verde hover:underline">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+    </svg>
+    Salir
+  </a>
+
+  <h2 class="text-2xl font-black text-gray-800 mb-6 text-center">Detalle del Objeto</h2>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+
+    <!-- Columna izquierda: foto + info -->
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+
+      <!-- Foto -->
+      <div class="relative h-64 bg-gray-100">
+        {% if objeto.foto %}
+          <img src="{{ objeto.foto.url }}" alt="{{ objeto.nombre }}"
+               class="w-full h-full object-cover">
+        {% else %}
+          <div class="w-full h-full flex items-center justify-center">
+            <svg class="w-20 h-20 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586
+                   a2 2 0 012.828 0L20 14M8 10a2 2 0 100-4 2 2 0 000 4z"/>
+            </svg>
+          </div>
+        {% endif %}
+        <!-- Badge estado -->
+        <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold
+          {% if objeto.estado == 'PERDIDO' %}bg-red-100 text-red-700
+          {% elif objeto.estado == 'ENCONTRADO' %}bg-green-100 text-green-700
+          {% elif objeto.estado == 'RECLAMADO' %}bg-yellow-100 text-yellow-700
+          {% else %}bg-gray-100 text-gray-600{% endif %}">
+          {{ objeto.get_estado_display }}
+        </span>
+      </div>
+
+      <!-- Datos -->
+      <div class="p-5 space-y-3 text-sm">
+        <div class="flex justify-between border-b border-gray-100 pb-2">
+          <span class="text-gray-400 font-medium">Ubicación exacta</span>
+          <span class="font-bold text-uabc-verde text-right">
+            {{ objeto.ubicacion_oficial.nombre }}{% if objeto.lugar_especifico %} — {{ objeto.lugar_especifico }}{% endif %}
+          </span>
+        </div>
+        <div class="flex justify-between border-b border-gray-100 pb-2">
+          <span class="text-gray-400 font-medium">Fecha y hora</span>
+          <span class="font-semibold text-gray-700">{{ objeto.fecha_registro|date:"d/m/Y g:i A" }}</span>
+        </div>
+        <div class="flex justify-between border-b border-gray-100 pb-2">
+          <span class="text-gray-400 font-medium">Reportado por</span>
+          <span class="font-semibold text-gray-700">{{ objeto.usuario_reporta.get_full_name|default:objeto.usuario_reporta.username }}</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-gray-400 font-medium">ID de reporte</span>
+          <span class="font-mono text-gray-500">#{{ objeto.pk }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Columna derecha: detalles + acciones -->
+    <div class="space-y-4">
+
+      <!-- Nombre y categoría -->
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+        <h1 class="text-2xl font-black text-gray-900 mb-2">{{ objeto.nombre }}</h1>
+        <span class="inline-block px-3 py-1 bg-yellow-100 text-yellow-800 text-xs font-bold rounded-full mb-3">
+          {{ objeto.get_categoria_display }}
+        </span>
+        <p class="text-xs text-gray-400 font-bold uppercase tracking-widest mb-1">Descripción</p>
+        <p class="text-sm text-gray-600">{{ objeto.descripcion }}</p>
+      </div>
+
+      <!-- Acción principal -->
+      {% if objeto.estado != 'RECLAMADO' %}
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+
+        {% if objeto.chat_habilitado %}
+          {% if request.user != objeto.usuario_reporta %}
+            <!-- Tiene el objeto consigo y NO es el dueño → iniciar chat -->
+            <a href="{% url 'iniciar_chat' objeto.pk %}"
+              class="w-full py-3.5 rounded-xl font-black text-yellow-900 text-sm
+                    bg-uabc-oro hover:brightness-105 transition-all shadow text-center block mb-2">
+              ¡Es mío! Quiero contactar
+            </a>
+            <p class="text-xs text-gray-400 text-center">
+              Se abrirá un chat con la persona que lo encontró
+            </p>
+          {% else %}
+            <!-- Es el dueño del reporte -->
+            <p class="text-sm text-gray-500 text-center">Este es tu reporte.</p>
+          {% endif %}
+
+        {% else %}
+          <!-- Está en oficina → solo reclamar -->
+          <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Dónde recogerlo</p>
+          <p class="font-bold text-gray-800">{{ objeto.ubicacion_oficial.nombre }}</p>
+          {% if objeto.ubicacion_oficial.edificio %}
+            <p class="text-xs text-gray-500 mt-0.5">{{ objeto.ubicacion_oficial.edificio }}</p>
+          {% endif %}
+          <form method="post" action="{% url 'reclamar' objeto.pk %}" class="mt-4">
+            {% csrf_token %}
+            <button type="submit"
+              class="w-full py-3 rounded-xl font-bold text-white text-sm
+                     bg-uabc-verde hover:bg-green-800 transition-all shadow">
+              ¡Es mío! Marcar como reclamado
+            </button>
+          </form>
+        {% endif %}
+
+      </div>
+      {% else %}
+        <div class="bg-yellow-50 rounded-2xl border border-yellow-200 p-5 text-center">
+          <p class="text-yellow-700 font-bold text-sm"> Este objeto ya fue reclamado</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- OBJETOS SIMILARES -->
+  {% if similares %}
+  <div>
+    <h3 class="text-xl font-black text-gray-800 mb-4 text-center">Objetos Similares</h3>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      {% for sim in similares %}
+      <a href="{% url 'detalle' sim.pk %}"
+        class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden
+               hover:shadow-md hover:-translate-y-0.5 transition-all">
+        <div class="h-28 bg-gray-100 relative">
+          {% if sim.foto %}
+            <img src="{{ sim.foto.url }}" alt="{{ sim.nombre }}"
+                 class="w-full h-full object-cover">
+          {% else %}
+            <div class="w-full h-full flex items-center justify-center">
+              <svg class="w-10 h-10 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586
+                     a2 2 0 012.828 0L20 14M8 10a2 2 0 100-4 2 2 0 000 4z"/>
+              </svg>
+            </div>
+          {% endif %}
+          <span class="absolute bottom-1 left-1 px-2 py-0.5 rounded-full text-xs font-bold
+            {% if sim.estado == 'ENCONTRADO' %}bg-green-100 text-green-700
+            {% else %}bg-red-100 text-red-700{% endif %}">
+            {{ sim.get_estado_display }}
+          </span>
+        </div>
+        <div class="p-2">
+          <p class="text-xs font-bold text-uabc-verde truncate">{{ sim.nombre }}</p>
+          <p class="text-xs text-gray-400">{{ sim.fecha_registro|date:"d/m/Y g:i A" }}</p>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

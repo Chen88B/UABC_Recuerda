@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Editar — {{ objeto.nombre }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto py-6">
+
+  <a href="{% url 'perfil' %}"
+    class="inline-flex items-center gap-2 mb-6 text-sm font-bold text-uabc-verde hover:underline">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+    </svg>
+    Volver al perfil
+  </a>
+
+  <h1 class="text-2xl font-black text-gray-900 mb-6">Editar Reporte</h1>
+
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-5">
+
+      <!-- Nombre -->
+      <div>
+        <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">
+          Nombre del objeto
+        </label>
+        <input type="text" name="nombre" value="{{ form.nombre.value|default:'' }}"
+          class="w-full bg-gray-50 rounded-xl px-4 py-3 text-sm outline-none
+                 border border-gray-100 focus:border-green-400 transition-all">
+        {% if form.nombre.errors %}
+          <p class="text-red-500 text-xs mt-1">{{ form.nombre.errors.0 }}</p>
+        {% endif %}
+      </div>
+
+      <!-- Categoría -->
+      <div>
+        <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">
+          Categoría
+        </label>
+        <div class="relative bg-gray-50 rounded-xl border border-gray-100">
+          <select name="categoria"
+            class="w-full bg-transparent px-4 py-3 text-sm outline-none
+                   appearance-none cursor-pointer font-medium text-gray-800">
+            {% for value, label in form.fields.categoria.choices %}
+              {% if value %}
+                <option value="{{ value }}"
+                  {% if form.categoria.value == value %}selected{% endif %}>
+                  {{ label }}
+                </option>
+              {% endif %}
+            {% endfor %}
+          </select>
+          <div class="pointer-events-none absolute inset-y-0 right-4 flex items-center">
+            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Descripción -->
+      <div>
+        <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">
+          Descripción
+        </label>
+        <textarea name="descripcion" rows="4"
+          class="w-full bg-gray-50 rounded-xl px-4 py-3 text-sm outline-none
+                 border border-gray-100 focus:border-green-400 transition-all resize-none">{{ form.descripcion.value|default:'' }}</textarea>
+        {% if form.descripcion.errors %}
+          <p class="text-red-500 text-xs mt-1">{{ form.descripcion.errors.0 }}</p>
+        {% endif %}
+      </div>
+
+      <!-- Facultad -->
+      <div>
+        <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">
+          Facultad / Zona
+        </label>
+        <div class="relative bg-gray-50 rounded-xl border border-gray-100">
+          <select name="ubicacion_oficial"
+            class="w-full bg-transparent px-4 py-3 text-sm outline-none
+                   appearance-none cursor-pointer font-medium text-gray-800">
+            {% for ubicacion in form.ubicacion_oficial.field.queryset %}
+              <option value="{{ ubicacion.pk }}"
+                {% if form.ubicacion_oficial.value == ubicacion.pk|stringformat:"s" %}selected{% endif %}>
+                {{ ubicacion.nombre }}
+              </option>
+            {% endfor %}
+          </select>
+          <div class="pointer-events-none absolute inset-y-0 right-4 flex items-center">
+            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lugar específico -->
+      <div>
+        <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">
+          Punto exacto
+        </label>
+        <input type="text" name="lugar_especifico"
+          value="{{ form.lugar_especifico.value|default:'' }}"
+          placeholder="Ej: Salón 6K, Cafetería..."
+          class="w-full bg-gray-50 rounded-xl px-4 py-3 text-sm outline-none
+                 border border-gray-100 focus:border-green-400 transition-all">
+      </div>
+
+      <!-- Foto -->
+      <div>
+        <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">
+          Foto (opcional)
+        </label>
+        {% if objeto.foto %}
+          <img src="{{ objeto.foto.url }}" class="w-24 h-24 object-cover rounded-xl mb-2">
+          <p class="text-xs text-gray-400 mb-2">Sube una nueva para reemplazar</p>
+        {% endif %}
+        <input type="file" name="foto" accept="image/*"
+          class="text-sm text-gray-500">
+      </div>
+
+      <!-- Tipo entrega -->
+      <div>
+        <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">
+          ¿Dónde está el objeto ahora?
+        </label>
+        <div class="space-y-2">
+          {% for value, label in form.fields.tipo_entrega.choices %}
+            {% if value %}
+            <label class="flex items-center gap-3 bg-gray-50 rounded-xl px-4 py-3
+                          border border-gray-100 cursor-pointer hover:border-green-300 transition-all">
+              <input type="radio" name="tipo_entrega" value="{{ value }}"
+                {% if form.tipo_entrega.value == value %}checked{% endif %}
+                class="accent-green-700">
+              <span class="text-sm font-medium text-gray-700">{{ label }}</span>
+            </label>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Botones -->
+    <div class="flex justify-between items-center mt-6">
+      <a href="{% url 'perfil' %}"
+        class="text-gray-400 font-bold text-sm hover:underline">
+        Cancelar
+      </a>
+      <button type="submit"
+        class="px-8 py-3 rounded-full font-bold text-white text-sm
+               bg-uabc-verde hover:bg-green-800 transition-all shadow">
+        Guardar cambios
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

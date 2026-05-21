@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Mis Chats — UABC Recuerda{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto py-6">
+  <h1 class="text-3xl font-black text-gray-900 mb-6">Mis Chats</h1>
+
+  {% if conversaciones %}
+    <div class="space-y-3">
+      {% for conv in conversaciones %}
+      <a href="{% url 'iniciar_chat' conv.objeto.pk %}"
+        class="flex items-center gap-4 bg-white rounded-2xl border border-gray-100
+               shadow-sm p-4 hover:shadow-md transition-all">
+
+        <!-- Foto objeto -->
+        <div class="w-14 h-14 rounded-xl overflow-hidden bg-gray-100 flex-shrink-0">
+          {% if conv.objeto.foto %}
+            <img src="{{ conv.objeto.foto.url }}" class="w-full h-full object-cover">
+          {% endif %}
+        </div>
+
+        <!-- Info -->
+        <div class="flex-1 min-w-0">
+          <p class="font-bold text-gray-900 text-sm">{{ conv.objeto.nombre }}</p>
+          <p class="text-xs text-gray-400 truncate">
+            {% with ultimo=conv.mensajes.last %}
+              {% if ultimo %}{{ ultimo.contenido }}{% else %}Sin mensajes{% endif %}
+            {% endwith %}
+          </p>
+        </div>
+
+        <!-- Badge no leídos -->
+        {% if conv.no_leidos > 0 %}
+          <span class="w-6 h-6 rounded-full bg-red-500 text-white text-xs
+                       font-black flex items-center justify-center flex-shrink-0">
+            {{ conv.no_leidos }}
+          </span>
+        {% endif %}
+
+      </a>
+      {% endfor %}
+    </div>
+
+  {% else %}
+    <div class="text-center py-20">
+      <p class="text-gray-400 font-semibold">No tienes chats activos.</p>
+      <a href="{% url 'buscar' %}"
+        class="inline-block mt-3 text-uabc-verde font-bold text-sm hover:underline">
+        Buscar objetos →
+      </a>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

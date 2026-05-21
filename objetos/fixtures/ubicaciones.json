@@ -1,0 +1,12 @@
+[
+  {"model": "objetos.ubicacion", "pk": 1, "fields": {"nombre": "Facultad de Ingeniería", "edificio": "Blvd. Benito Juárez s/n, Insurgentes"}},
+  {"model": "objetos.ubicacion", "pk": 2, "fields": {"nombre": "Facultad de Ciencias Administrativas", "edificio": "Calzada Universidad 14418, UABC"}},
+  {"model": "objetos.ubicacion", "pk": 3, "fields": {"nombre": "Facultad de Ciencias de la Salud", "edificio": "Calzada Universidad 14418"}},
+  {"model": "objetos.ubicacion", "pk": 4, "fields": {"nombre": "Facultad de Derecho", "edificio": "Blvd. Insurgentes 2000"}},
+  {"model": "objetos.ubicacion", "pk": 5, "fields": {"nombre": "Facultad de Arquitectura", "edificio": "Calzada Universidad s/n"}},
+  {"model": "objetos.ubicacion", "pk": 6, "fields": {"nombre": "Facultad de Ciencias Humanas", "edificio": "Calzada Universidad 14418"}},
+  {"model": "objetos.ubicacion", "pk": 7, "fields": {"nombre": "Facultad de Idiomas", "edificio": "Blvd. Insurgentes 2000"}},
+  {"model": "objetos.ubicacion", "pk": 8, "fields": {"nombre": "Biblioteca Central", "edificio": "Calzada Universidad 14418"}},
+  {"model": "objetos.ubicacion", "pk": 9, "fields": {"nombre": "Rectoría", "edificio": "Calzada Universidad 14418"}},
+  {"model": "objetos.ubicacion", "pk": 10, "fields": {"nombre": "Cafetería Central", "edificio": "Campus Insurgentes"}}
+]

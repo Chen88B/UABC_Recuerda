@@ -1,0 +1,220 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Buscar Objeto — UABC Recuerda{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto py-6">
+
+  <!-- ENCABEZADO -->
+  <div class="mb-6">
+    <h1 class="text-3xl font-black text-gray-900">Buscar Objeto</h1>
+    <p class="text-gray-500 mt-1">Encuentra lo que perdiste o ayuda a alguien más.</p>
+  </div>
+
+  <!-- BARRA DE BÚSQUEDA + FILTROS -->
+  <form method="get" class="mb-8 space-y-4">
+
+    <!-- Buscador de texto -->
+    <div class="flex items-center gap-3 bg-white rounded-2xl px-5 py-3.5
+                border border-gray-200 shadow-sm">
+      <svg class="w-5 h-5 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
+      </svg>
+      <input type="text" name="q" value="{{ q }}"
+        placeholder="Buscar por nombre o descripción..."
+        class="flex-1 text-sm text-gray-800 placeholder-gray-400 outline-none bg-transparent">
+      {% if q %}
+        <a href="{% url 'buscar' %}" class="text-gray-400 hover:text-gray-600 text-xs">✕ Limpiar</a>
+      {% endif %}
+    </div>
+
+    <!-- Filtros en fila -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+
+      <!-- Categoría -->
+      <div class="relative bg-white rounded-xl px-4 py-3 border border-gray-200 shadow-sm">
+        <select name="categoria"
+          class="w-full bg-transparent text-sm text-gray-700 outline-none appearance-none cursor-pointer font-medium">
+          <option value="">Todas las categorías</option>
+          {% for value, label in categorias %}
+            <option value="{{ value }}" {% if sel_categoria == value %}selected{% endif %}>
+              {{ label }}
+            </option>
+          {% endfor %}
+        </select>
+        <div class="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+          <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Ubicación -->
+      <div class="relative bg-white rounded-xl px-4 py-3 border border-gray-200 shadow-sm">
+        <select name="ubicacion"
+          class="w-full bg-transparent text-sm text-gray-700 outline-none appearance-none cursor-pointer font-medium">
+          <option value="">Todas las facultades</option>
+          {% for ub in ubicaciones %}
+            <option value="{{ ub.pk }}" {% if sel_ubicacion == ub.pk|stringformat:"s" %}selected{% endif %}>
+              {{ ub.nombre }}
+            </option>
+          {% endfor %}
+        </select>
+        <div class="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+          <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Estado -->
+      <div class="relative bg-white rounded-xl px-4 py-3 border border-gray-200 shadow-sm">
+        <select name="estado"
+          class="w-full bg-transparent text-sm text-gray-700 outline-none appearance-none cursor-pointer font-medium">
+          <option value="">Todos los estados</option>
+          {% for value, label in estados %}
+            <option value="{{ value }}" {% if sel_estado == value %}selected{% endif %}>
+              {{ label }}
+            </option>
+          {% endfor %}
+        </select>
+        <div class="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+          <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Botón aplicar -->
+    <div class="flex justify-end">
+      <button type="submit"
+        class="px-6 py-2.5 bg-uabc-verde text-white text-sm font-bold rounded-full
+               hover:bg-green-800 transition-all shadow">
+        Aplicar filtros
+      </button>
+    </div>
+  </form>
+  
+  <!-- Badge IA activa -->
+  {% if ia_usada %}
+  <div class="flex items-center gap-2 mb-3">
+    <span class="flex items-center gap-1.5 px-3 py-1 bg-green-50 border border-green-200
+                 rounded-full text-xs font-bold text-uabc-verde">
+      <span class="w-1.5 h-1.5 rounded-full bg-uabc-verde animate-pulse"></span>
+      IA Engine activa — búsqueda semántica
+    </span>
+  </div>
+  {% endif %}
+
+  <!-- CONTADOR DE RESULTADOS -->
+  <p class="text-sm text-gray-500 mb-4">
+    <span class="font-bold text-gray-800">{{ objetos.count }}</span>
+    objeto{{ objetos.count|pluralize }} encontrado{{ objetos.count|pluralize }}
+    {% if q %} para "<span class="text-uabc-verde font-semibold">{{ q }}</span>"{% endif %}
+  </p>
+
+  <!-- GRID DE TARJETAS -->
+  {% if objetos %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      {% for obj in objetos %}
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm
+                  hover:shadow-md hover:-translate-y-0.5 transition-all overflow-hidden">
+
+        <!-- Foto -->
+        <div class="h-48 bg-gray-100 relative">
+          {% if obj.foto %}
+            <img src="{{ obj.foto.url }}" alt="{{ obj.nombre }}"
+                 class="w-full h-full object-cover">
+          {% else %}
+            <div class="w-full h-full flex items-center justify-center">
+              <svg class="w-16 h-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14
+                     M8 10a2 2 0 100-4 2 2 0 000 4zm-6 8V6a2 2 0 012-2h16a2 2 0 012 2v12a2 2 0 01-2
+                     2H4a2 2 0 01-2-2z"/>
+              </svg>
+            </div>
+          {% endif %}
+
+          <!-- Badge de estado -->
+          <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-xs font-bold
+            {% if obj.estado == 'PERDIDO' %}bg-red-100 text-red-700
+            {% else %}bg-green-100 text-green-700{% endif %}">
+            {{ obj.get_estado_display }}
+          </span>
+        </div>
+
+        <!-- Info -->
+        <div class="p-4">
+          <div class="flex items-start justify-between gap-2 mb-1">
+            <h3 class="font-bold text-gray-900 text-sm leading-tight">{{ obj.nombre }}</h3>
+            <span class="text-xs text-gray-400 flex-shrink-0">
+              {{ obj.fecha_registro|date:"d/m/Y" }}
+            </span>
+          </div>
+
+          <p class="text-xs text-gray-500 line-clamp-2 mb-3">{{ obj.descripcion }}</p>
+
+          <div class="flex items-center gap-1 text-xs text-gray-400 mb-4">
+            <svg class="w-3.5 h-3.5 text-uabc-verde" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"/>
+            </svg>
+            <span>{{ obj.ubicacion_oficial.nombre }}</span>
+          </div>
+
+          <!-- Botón — restringido a usuarios logueados -->
+          {% if user.is_authenticated %}
+            <div class="flex gap-2">
+              <!-- Ver detalle — siempre visible -->
+              <a href="{% url 'detalle' obj.pk %}"
+                class="flex-1 text-center py-2 rounded-xl text-xs font-bold
+                      bg-gray-100 text-gray-600 hover:bg-gray-200 transition-all">
+                 Ver detalle
+              </a>
+              <!-- Es mío — solo si no está reclamado -->
+              {% if obj.estado != 'RECLAMADO' %}
+              <a href="{% url 'detalle' obj.pk %}"
+                class="flex-1 text-center py-2 rounded-xl text-xs font-bold
+                      bg-uabc-oro text-yellow-900 hover:brightness-105 transition-all">
+                  ¡Es mío!
+              </a>
+              {% endif %}
+            </div>
+          {% else %}
+            <a href="{% url 'login' %}"
+              class="block text-center w-full py-2 rounded-xl text-xs font-bold
+                     bg-gray-100 text-gray-400 hover:bg-gray-200 transition-all">
+               Inicia sesión para contactar
+            </a>
+          {% endif %}
+        </div>
+
+      </div>
+      {% endfor %}
+    </div>
+
+  {% else %}
+    <!-- Estado vacío -->
+    <div class="flex flex-col items-center justify-center py-24 text-center">
+      <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+        <svg class="w-10 h-10 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+            d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
+        </svg>
+      </div>
+      <p class="text-gray-500 font-semibold">No se encontraron objetos</p>
+      <p class="text-gray-400 text-sm mt-1">Intenta con otros filtros o términos de búsqueda</p>
+      <a href="{% url 'buscar' %}"
+        class="mt-4 text-uabc-verde text-sm font-bold hover:underline">
+        Limpiar filtros
+      </a>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}UABC - Objetos Perdidos{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    {% load static %}
+    <style>
+        .bg-uabc-verde { background-color: #007141; }
+        .text-uabc-verde { color: #007141; }
+        .bg-uabc-oro { background-color: #ffb81c; }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+
+
+    {% if user.is_authenticated %}
+    <!--  HEADER COMPLETO — solo cuando hay sesión -->
+    <header class="bg-white border-b border-gray-200">
+        <div class="flex items-center px-6 py-3 gap-4">
+            <img src="{% static 'img/Logo_uabc.png' %}" alt="UABC" class="h-10 object-contain">
+            <div class="flex-1 flex h-8">
+                <div class="w-24 bg-uabc-oro" style="clip-path: polygon(0 0, 85% 0, 100% 100%, 0% 100%);"></div>
+                <div class="flex-1 bg-uabc-verde"></div>
+            </div>
+            <a href="{% url 'perfil' %}" class="flex items-center gap-2 hover:opacity-75 transition">
+                <div class="w-9 h-9 rounded-full bg-uabc-oro flex items-center justify-center font-bold text-sm text-yellow-900">
+                    {{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}
+                </div>
+                <span class="text-sm font-semibold text-gray-700">
+                    {{ user.get_full_name|default:user.username }}
+                </span>
+            </a>
+        </div>
+
+
+        <!-- Tabs -->
+        <nav class="flex border-t border-gray-100">
+            <a href="{% url 'buscar' %}"
+               class="flex-1 text-center py-3 text-sm font-bold border-b-2
+               {% if request.resolver_match.url_name == 'buscar' %}border-green-700 text-green-700{% else %}border-transparent text-gray-400 hover:text-green-700{% endif %}">
+                Buscar
+            </a>
+            <a href="{% url 'reportar' %}"
+               class="flex-1 text-center py-3 text-sm font-bold border-b-2
+               {% if request.resolver_match.url_name == 'reportar' %}border-green-700 text-green-700{% else %}border-transparent text-gray-400 hover:text-green-700{% endif %}">
+                Reporta
+            </a>
+            <a href="{% url 'mis_chats' %}"
+                class="flex-1 text-center py-3 text-sm font-bold border-b-2 relative
+                {% if request.resolver_match.url_name == 'mis_chats' %}border-green-700 text-green-700
+                {% else %}border-transparent text-gray-400 hover:text-green-700{% endif %}">
+                Chat
+                {% if request.user.is_authenticated %}
+                    {% with no_leidos=request.user.mensajes_enviados.count %}
+                        {# Cargamos no leídos via template tag — ver paso 8 #}
+                    {% endwith %}
+                {% endif %}
+            </a>
+        </nav>
+    </header>
+
+
+    {% else %}
+    <!--  HEADER MÍNIMO — solo cuando NO hay sesión (login/register) -->
+    <header class="bg-white border-b border-gray-200 px-6 py-3 flex items-center gap-4">
+        <img src="{% static 'img/Logo_uabc.png' %}" alt="UABC" class="h-10 object-contain">
+        <div class="flex-1 flex h-8">
+            <div class="w-24 bg-uabc-oro" style="clip-path: polygon(0 0, 85% 0, 100% 100%, 0% 100%);"></div>
+            <div class="flex-1 bg-uabc-verde"></div>
+        </div>
+    </header>
+    {% endif %}
+
+
+    <main class="container mx-auto px-6 py-6 pb-12">
+        {% block content %}{% endblock %}
+    </main>
+
+
+    <footer class="text-center py-8 text-gray-400 text-xs">
+        © 2026 Universidad Autónoma de Baja California <br>
+        Facultad de Ingeniería Tijuana
+    </footer>
+
+
+</body>
+</html>

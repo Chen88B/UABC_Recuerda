@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Mi Perfil — UABC Recuerda{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto py-6">
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+    <!-- ── COLUMNA IZQUIERDA: Tarjeta de usuario ── -->
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 flex flex-col items-center text-center">
+
+      <p class="text-xs font-bold text-uabc-verde uppercase tracking-widest mb-4">
+        Estudiante UABC
+      </p>
+
+      <!-- Avatar con iniciales -->
+      <div class="w-24 h-24 rounded-2xl bg-uabc-oro flex items-center justify-center
+                  font-black text-3xl text-yellow-900 shadow mb-4">
+        {{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}
+      </div>
+
+      <h2 class="text-xl font-black text-gray-900">{{ user.get_full_name }}</h2>
+      <span class="mt-1 px-3 py-1 bg-yellow-100 text-yellow-800 text-xs font-bold rounded-full">
+        MATRÍCULA: {{ user.matricula }}
+      </span>
+
+      <!-- Estadísticas -->
+      <div class="grid grid-cols-2 gap-4 w-full mt-6">
+        <div class="bg-gray-50 rounded-xl p-3">
+          <p class="text-2xl font-black text-uabc-verde">{{ total_reportes }}</p>
+          <p class="text-xs text-gray-400 font-medium uppercase">Reportes</p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3">
+          <p class="text-2xl font-black text-uabc-oro">{{ recuperados }}</p>
+          <p class="text-xs text-gray-400 font-medium uppercase">Recuperados</p>
+        </div>
+      </div>
+
+      <!-- Cerrar sesión -->
+      <form method="post" action="{% url 'logout' %}" class="w-full mt-6">
+        {% csrf_token %}
+        <button type="submit"
+          class="w-full py-2.5 rounded-xl text-sm font-bold text-red-500
+                 border border-red-200 hover:bg-red-50 transition-all">
+          Cerrar sesión
+        </button>
+      </form>
+
+    </div>
+
+    <!-- ── COLUMNA DERECHA: Contenido principal ── -->
+    <div class="md:col-span-2 space-y-5">
+
+      <!-- Bienvenida + acciones rápidas -->
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+        <div class="flex items-start justify-between flex-wrap gap-3">
+          <div>
+            <p class="text-xs font-bold text-uabc-verde uppercase tracking-widest mb-1">
+              ● NLP ENGINE ACTIVE
+            </p>
+            <h1 class="text-3xl font-black text-gray-900">
+              ¡Hola, {{ user.first_name }}! ✨
+            </h1>
+            <p class="text-gray-500 text-sm mt-1">
+              Tienes <span class="font-bold text-gray-800 underline">{{ total_reportes }} reportes</span> activos en el sistema.
+            </p>
+          </div>
+        </div>
+
+        <!-- Botones de acción -->
+        <div class="flex flex-wrap gap-3 mt-5">
+          <a href="{% url 'reportar' %}"
+            class="px-5 py-2.5 rounded-full font-bold text-sm
+                   bg-uabc-verde text-white hover:bg-green-800 transition-all shadow">
+            + Nuevo Reporte
+          </a>
+          <a href="{% url 'buscar' %}"
+            class="px-5 py-2.5 rounded-full font-bold text-sm
+                   bg-uabc-oro text-yellow-900 hover:brightness-105 transition-all shadow">
+            Smart Match IA
+          </a>
+        </div>
+      </div>
+
+      <!-- Mis reportes -->
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+        <h3 class="text-sm font-black text-gray-700 uppercase tracking-widest mb-4">
+          Mis Reportes
+        </h3>
+
+        {% if mis_reportes %}
+          <div class="space-y-3">
+            {% for obj in mis_reportes %}
+            <div class="flex items-center gap-4 p-3 rounded-xl border border-gray-100 hover:bg-gray-50 transition-all">
+
+              <!-- Área clickeable → va al detalle -->
+              <a href="{% url 'detalle' obj.pk %}" class="flex items-center gap-4 flex-1 min-w-0 group">
+                <div class="w-14 h-14 rounded-xl overflow-hidden bg-gray-100 flex-shrink-0">
+                  {% if obj.foto %}
+                    <img src="{{ obj.foto.url }}" alt="{{ obj.nombre }}" class="w-full h-full object-cover">
+                  {% else %}
+                    <div class="w-full h-full flex items-center justify-center">
+                      <svg class="w-6 h-6 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                          d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586
+                            a2 2 0 012.828 0L20 14M8 10a2 2 0 100-4 2 2 0 000 4z"/>
+                      </svg>
+                    </div>
+                  {% endif %}
+                </div>
+                <div class="flex-1 min-w-0">
+                  <p class="font-bold text-gray-900 text-sm truncate group-hover:text-uabc-verde transition-colors">
+                    {{ obj.nombre }}
+                  </p>
+                  <p class="text-xs text-gray-400">
+                    {{ obj.ubicacion_oficial.nombre }} · {{ obj.fecha_registro|date:"d/m/Y" }}
+                  </p>
+                </div>
+                <span class="flex-shrink-0 px-2.5 py-1 rounded-full text-xs font-bold
+                  {% if obj.estado == 'PERDIDO' %}bg-red-100 text-red-700
+                  {% elif obj.estado == 'ENCONTRADO' %}bg-green-100 text-green-700
+                  {% elif obj.estado == 'RECLAMADO' %}bg-yellow-100 text-yellow-700
+                  {% else %}bg-gray-100 text-gray-500{% endif %}">
+                  {{ obj.get_estado_display }}
+                </span>
+              </a>
+
+              <!-- Botones FUERA del <a> -->
+              {% if obj.estado != 'RECLAMADO' %}
+              <div class="flex gap-1 flex-shrink-0">
+                <a href="{% url 'editar_objeto' obj.pk %}"
+                  class="p-1.5 rounded-lg text-gray-400 hover:text-uabc-verde hover:bg-green-50 transition-all">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5
+                        m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                  </svg>
+                </a>
+                <a href="{% url 'eliminar_objeto' obj.pk %}"
+                  class="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-all">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7
+                        m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                  </svg>
+                </a>
+              </div>
+              {% endif %}
+
+            </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-center py-10">
+            <p class="text-gray-400 text-sm">No has hecho ningún reporte aún.</p>
+            <a href="{% url 'reportar' %}"
+              class="inline-block mt-3 text-uabc-verde font-bold text-sm hover:underline">
+              Crear mi primer reporte →
+            </a>
+          </div>
+        {% endif %}
+
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

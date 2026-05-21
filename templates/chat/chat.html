@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% block title %}Chat — {{ objeto.nombre }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto py-6">
+
+  <!-- Header del chat -->
+  <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-4
+              flex items-center gap-4">
+    <a href="{% url 'detalle' objeto.pk %}"
+      class="text-uabc-verde hover:underline text-sm font-bold">← Volver</a>
+    <div class="flex-1">
+      <p class="font-black text-gray-900 text-sm">{{ objeto.nombre }}</p>
+      <p class="text-xs text-gray-400">
+        {% if request.user == conversacion.emisor %}
+          Hablando con: {{ conversacion.receptor.get_full_name }}
+        {% else %}
+          Hablando con: {{ conversacion.emisor.get_full_name }}
+        {% endif %}
+      </p>
+    </div>
+    <!-- Foto del objeto -->
+    {% if objeto.foto %}
+      <img src="{{ objeto.foto.url }}" alt="{{ objeto.nombre }}"
+           class="w-12 h-12 rounded-xl object-cover">
+    {% endif %}
+  </div>
+
+  <!-- Mensajes -->
+  <div id="chat-mensajes"
+    class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4
+           flex flex-col gap-3 overflow-y-auto mb-4"
+    style="height: 420px;">
+
+    {% for msg in mensajes %}
+      <div class="flex {% if msg.autor == request.user %}justify-end{% else %}justify-start{% endif %}">
+        <div class="max-w-xs px-4 py-2.5 rounded-2xl text-sm
+          {% if msg.autor == request.user %}
+            bg-uabc-verde text-white rounded-br-sm
+          {% else %}
+            bg-gray-100 text-gray-800 rounded-bl-sm
+          {% endif %}">
+          <p>{{ msg.contenido }}</p>
+          <p class="text-xs mt-1 opacity-60 text-right">{{ msg.fecha_envio|date:"H:i" }}</p>
+        </div>
+      </div>
+    {% empty %}
+      <div class="flex-1 flex items-center justify-center text-center py-12">
+        <div>
+          <p class="text-gray-400 text-sm">Ningún mensaje aún.</p>
+          <p class="text-gray-300 text-xs mt-1">Sé el primero en escribir 👋</p>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Input de mensaje -->
+  <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-3
+              flex items-center gap-3">
+    <input type="text" id="input-mensaje"
+      placeholder="Escribe un mensaje..."
+      class="flex-1 text-sm outline-none bg-transparent text-gray-800
+             placeholder-gray-400 px-2">
+    <button onclick="enviarMensaje()"
+      class="w-10 h-10 rounded-xl bg-uabc-verde flex items-center justify-center
+             hover:bg-green-800 transition-all flex-shrink-0">
+      <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+      </svg>
+    </button>
+  </div>
+
+</div>
+
+<script>
+  const conversacionId = {{ conversacion.pk }};
+  const enviarUrl      = "{% url 'enviar_mensaje' conversacion.pk %}";
+  const pollingUrl     = "{% url 'mensajes_nuevos' conversacion.pk %}";
+  const csrfToken      = "{{ csrf_token }}";
+  let ultimoId = {% if mensajes %}{{ mensajes.last.pk }}{% else %}0{% endif %};
+
+  const contenedor = document.getElementById('chat-mensajes');
+  const input      = document.getElementById('input-mensaje');
+
+  // Scroll al fondo
+  function scrollAbajo() {
+    contenedor.scrollTop = contenedor.scrollHeight;
+  }
+  scrollAbajo();
+
+  // Agregar burbuja al DOM
+  function agregarMensaje(msg) {
+    const div = document.createElement('div');
+    div.className = `flex ${msg.es_propio ? 'justify-end' : 'justify-start'}`;
+    div.innerHTML = `
+      <div class="max-w-xs px-4 py-2.5 rounded-2xl text-sm
+        ${msg.es_propio
+          ? 'bg-uabc-verde text-white rounded-br-sm'
+          : 'bg-gray-100 text-gray-800 rounded-bl-sm'}">
+        <p>${msg.contenido}</p>
+        <p class="text-xs mt-1 opacity-60 text-right">${msg.fecha_envio}</p>
+      </div>`;
+    contenedor.appendChild(div);
+    scrollAbajo();
+  }
+
+  // Enviar mensaje
+  async function enviarMensaje() {
+    const contenido = input.value.trim();
+    if (!contenido) return;
+    input.value = '';
+
+    const res = await fetch(enviarUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrfToken,
+      },
+      body: JSON.stringify({ contenido }),
+    });
+    const msg = await res.json();
+    if (msg.id) {
+      agregarMensaje(msg);
+      ultimoId = msg.id;
+    }
+  }
+
+  // Enter para enviar
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') enviarMensaje();
+  });
+
+  // Polling cada 3 segundos
+  setInterval(async () => {
+    const res  = await fetch(`${pollingUrl}?ultimo_id=${ultimoId}`);
+    const data = await res.json();
+    data.mensajes.forEach(msg => {
+      if (!msg.es_propio) {
+        agregarMensaje(msg);
+        ultimoId = msg.id;
+      }
+    });
+  }, 3000);
+</script>
+{% endblock %}
